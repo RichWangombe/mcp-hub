@@ -93,3 +93,39 @@ npx prisma migrate deploy
 - `src/lib/prisma.ts` – Prisma client singleton
 - `src/lib/mcp-client.ts` – Minimal client helper
 - `examples/agent-demo.ts` – Demo script
+
+## How ADK-TS fits
+
+- **[Catalog for agents]** ADK-TS agents can discover tools by listing/searching manifests via `GET /api/manifests` and fetching specifics via `GET /api/manifests/[name]`.
+- **[Validation]** Manifests are validated with Zod (`src/lib/manifest-schema.ts`) so agents consume predictable shapes.
+- **[Easy integration]** Agents can use the tiny helper in `src/lib/mcp-client.ts` to fetch a manifest and call a capability.
+- **[DX & Docs]** The Try-It panel on the detail page speeds development feedback; OpenAPI at `/api/openapi` enables typed client generation.
+- **[Roadmap to production]** Turn `/api/call-mcp` into a secure aggregator proxy (provider auth headers, timeouts, retries), issue API keys, enforce quotas, and record call logs for analytics.
+
+## Minimal ADK-TS agent integration (example)
+
+This example shows how an ADK-TS agent step could use the provided helper functions. Adapt the wrapper to your ADK-TS task/step pattern.
+
+```ts
+// Inside your ADK-TS task or step
+import { fetchManifest, callCapability } from "../src/lib/mcp-client";
+
+type Ctx = { apiBase: string; input: string };
+
+export async function summarizeStep(ctx: Ctx) {
+  // 1) Discover the tool
+  const manifest = await fetchManifest(ctx.apiBase, "research-mcp");
+
+  // 2) Call via aggregator endpoint (local demo uses /api/call-mcp)
+  const res = await callCapability(`${ctx.apiBase}/api/call-mcp`, "summarize", {
+    text: ctx.input,
+  });
+
+  // 3) Return the result to your agent plan
+  return res.summary;
+}
+```
+
+Notes:
+- In production, call the tool's real `entrypoint` from the manifest and forward auth headers as needed.
+- Use the OpenAPI spec at `/api/openapi` to generate typed clients for deeper ADK-TS integration.
