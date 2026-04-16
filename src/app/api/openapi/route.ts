@@ -34,13 +34,41 @@ export async function GET() {
             required: true,
             content: {
               "application/json": {
-                schema: { type: "object" },
+                schema: {
+                  type: "object",
+                  properties: {
+                    name: { type: "string" },
+                    version: { type: "string" },
+                    author: { type: "string" },
+                    entrypoint: { type: "string" },
+                    tags: { type: "array", items: { type: "string" } },
+                    schema: { type: "object" },
+                  },
+                  required: ["name"],
+                },
               },
             },
           },
           responses: {
-            201: { description: "Created" },
-            400: { description: "Validation failed or invalid JSON" },
+            201: {
+              description: "Created",
+            },
+            400: {
+              description: "Validation failed or invalid JSON",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: {
+                      error: { type: "string" },
+                      issues: { type: "array", items: { type: "object" } },
+                    },
+                  },
+                },
+              },
+            },
+            413: { description: "Payload too large" },
+            429: { description: "Rate limit exceeded" },
           },
         },
       },
